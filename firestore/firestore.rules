@@ -1,0 +1,190 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function notBlocked() {
+      return signedIn() && me().blocked == false;
+    }
+    function cooldownPassed() {
+      return !('lastReportAt' in me()) || request.time > me().lastReportAt + duration.value(10, 'm');
+    }
+
+    function sightingOwner(id) {
+      return get(/databases/$(database)/documents/liveSightings/$(id)/private/owner).data.uid;
+    }
+
+    // ---------- public reference data (read by anyone, written by admins only) ----------
+    match /routes/{routeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /timings/{routeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /latest/{routeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- admin-only source data ----------
+    match /stops/{stopId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------- admins roster: you can read only your own entry ----------
+    match /admins/{adminId} {
+      allow read: if signedIn() && request.auth.uid == adminId;
+      allow write: if false;
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lang', 'blocked', 'createdAt'])
+        && request.resource.data.blocked == false
+        && request.resource.data.createdAt == request.time;
+      // Users may update only lang and lastReportAt (set to server time). They can never unblock themselves.
+      allow update: if (signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lang', 'lastReportAt'])
+          && request.resource.data.blocked == resource.data.blocked
+          && (!('lastReportAt' in request.resource.data) || request.resource.data.lastReportAt == request.time))
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked']));
+      allow delete: if false;
+    }
+
+    // ---------- reports: anyone signed in and not blocked can create; admins read ----------
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if notBlocked()
+        && request.resource.data.keys().hasOnly(['routeId', 'stopId', 'tripId', 'busSeenAt', 'createdAt', 'uid', 'status', 'appVersion'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'valid'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.busSeenAt is timestamp
+        && request.resource.data.busSeenAt > request.time - duration.value(30, 'm')
+        && request.resource.data.busSeenAt < request.time + duration.value(2, 'm')
+        && request.resource.data.routeId is string
+        && request.resource.data.routeId.size() <= 40
+        && request.resource.data.stopId is string
+        && request.resource.data.stopId.size() <= 40
+        && request.resource.data.tripId is string
+        && request.resource.data.tripId.size() <= 40
+        && request.resource.data.stopId in get(/databases/$(database)/documents/routes/$(request.resource.data.routeId)).data.stopIds
+        && cooldownPassed();
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- photos: hidden until approved ----------
+    match /photos/{photoId} {
+      allow read: if resource.data.status == 'approved' || isAdmin();
+      allow create: if notBlocked()
+        && request.resource.data.keys().hasOnly(['routeId', 'stopId', 'url', 'publicId', 'bytes', 'format', 'status', 'createdAt', 'decidedAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.decidedAt == null
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.bytes is int
+        && request.resource.data.bytes > 0
+        && request.resource.data.bytes <= 204800
+        && request.resource.data.format in ['jpg', 'webp']
+        && request.resource.data.url is string
+        && request.resource.data.url.matches('https://res\\.cloudinary\\.com/.+')
+        && request.resource.data.routeId is string
+        && request.resource.data.stopId is string
+        && request.resource.data.stopId in get(/databases/$(database)/documents/routes/$(request.resource.data.routeId)).data.stopIds;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt']);
+      allow delete: if isAdmin();
+
+      // Uploader identity: admins only
+      match /private/meta {
+        allow read: if isAdmin();
+        allow create: if notBlocked()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid']);
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // ---------- community buses: any signed-in, unblocked user may add; only admins verify or remove ----------
+    match /communityBuses/{id} {
+      allow read: if signedIn();
+      allow create: if notBlocked()
+        && request.resource.data.keys().hasOnly(['busNumber', 'busName', 'fromText', 'toText', 'departure', 'days', 'status', 'verified', 'addedBy', 'createdAt', 'photoUrl', 'photoStatus'])
+        && request.resource.data.addedBy == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.verified == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.busNumber is string
+        && request.resource.data.busNumber.matches('^[A-Za-z0-9-]{1,12}$')
+        && request.resource.data.busName is string
+        && request.resource.data.busName.size() <= 80
+        && request.resource.data.fromText is string
+        && request.resource.data.fromText.size() >= 1
+        && request.resource.data.fromText.size() <= 80
+        && request.resource.data.toText is string
+        && request.resource.data.toText.size() >= 1
+        && request.resource.data.toText.size() <= 80
+        && request.resource.data.departure is string
+        && request.resource.data.departure.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && request.resource.data.days in ['daily', 'weekdays']
+        && (!('photoUrl' in request.resource.data)
+            || (request.resource.data.photoUrl.matches('https://res\\.cloudinary\\.com/.+')
+                && request.resource.data.photoStatus == 'pending'));
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'status', 'photoStatus']);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- live sightings: passengers who chose to share, 15 minute lifetime ----------
+    // Reads are limited to signed-in users. Expired documents are removed by their owner when sharing
+    // stops. A scheduled cleanup for abandoned sightings is still a remaining item.
+    match /liveSightings/{id} {
+      allow read: if signedIn();
+      allow create: if notBlocked()
+        && request.resource.data.keys().hasOnly(['busNumber', 'lat', 'lng', 'accuracy', 'reportedAt', 'expiresAt'])
+        && request.resource.data.busNumber is string
+        && request.resource.data.busNumber.matches('^[A-Z0-9-]{1,12}$')
+        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && request.resource.data.accuracy is number && request.resource.data.accuracy >= 0 && request.resource.data.accuracy <= 5000
+        && request.resource.data.reportedAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(15, 'm');
+      allow update: if signedIn()
+        && sightingOwner(id) == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lat', 'lng', 'accuracy', 'reportedAt', 'expiresAt'])
+        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && request.resource.data.accuracy is number && request.resource.data.accuracy >= 0 && request.resource.data.accuracy <= 5000
+        && request.resource.data.reportedAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(15, 'm');
+      allow delete: if signedIn() && sightingOwner(id) == request.auth.uid;
+
+      // Owner link: readable only by its owner.
+      match /private/owner {
+        allow create: if notBlocked()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid']);
+        allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    // ---------- default deny ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

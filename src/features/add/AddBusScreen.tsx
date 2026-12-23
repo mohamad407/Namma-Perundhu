@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Notice, Screen } from '../../components/ui';
+import { useAuth } from '../../app/auth';
+import { useNav } from '../../app/nav';
+import { addCommunityBus, validateCommunityInput, type CommunityInput, type Days } from '../../lib/community';
+import { PHOTO_UPLOAD_ENABLED, PhotoTooLargeError, compressImage, uploadSignedImage } from '../../lib/photos';
+
+type Errors = Partial<Record<keyof CommunityInput, string>>;
+const EMPTY: CommunityInput = { busNumber: '', busName: '', fromText: '', toText: '', departure: '', days: 'daily' };
+
+export default function AddBusScreen() {
+  const { t } = useTranslation();
+  const { back } = useNav();
+  const { user, signIn } = useAuth();
+  const [form, setForm] = useState<CommunityInput>(EMPTY);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
+  const [status, setStatus] = useState<'idle' | 'saving' | 'done' | 'error' | 'large'>('idle');
+
+  const set = <K extends keyof CommunityInput>(k: K, v: CommunityInput[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const reasonText = (reason: string) =>
+    reason === 'required'
+      ? t('fieldRequired')
+      : reason === 'time'
+        ? t('fieldTime')
+        : reason === 'length'
+          ? t('fieldLength')
+          : t('fieldInvalid');
+
+  const submit = async () => {
+    if (!user) return;
+    setStatus('idle');
+    const v = validateCommunityInput(form);
+    if (!v.ok) {
+      setErrors({ [v.field]: reasonText(v.reason) });
+      return;
+    }
+    setErrors({});
+    setStatus('saving');
+    try {
+      let photoUrl: string | undefined;
+      if (photo && PHOTO_UPLOAD_ENABLED) {
+        const blob = await compressImage(photo);
+        photoUrl = (await uploadSignedImage(blob)).secure_url;
+      }
+      await addCommunityBus(user.uid, { ...v.value, photoUrl });
+      setForm(EMPTY);
+      setPhoto(null);
+      setStatus('done');
+    } catch (e) {
+      setStatus(e instanceof PhotoTooLargeError ? 'large' : 'error');
+    }
+  };
+
+  if (!user) {
+    return (
+      <Screen title={t('addBus')} onBack={back}>
+        <Notice>{t('signInTitle')}</Notice>
+        <Button onClick={() => void signIn()}>{t('signIn')}</Button>
+      </Screen>
+    );
+  }
+
+  const field = (id: 'busNumber' | 'busName' | 'fromText' | 'toText' | 'departure', label: string, placeholder?: string) => (
+    <div>
+      <label htmlFor={`f-${id}`} className="block text-lg font-semibold">
+        {label}
+      </label>
+      <input
+        id={`f-${id}`}
+        value={form[id]}
+        placeholder={placeholder}
+        onChange={(e) => set(id, e.target.value)}
+        aria-invalid={errors[id] ? true : undefined}
+        className="mt-1 min-h-[48px] w-full rounded-xl border-2 border-brand-700 bg-white px-3 text-lg"
+      />
+      {errors[id] && <p className="mt-1 text-base font-semibold text-brand-800">{errors[id]}</p>}
+    </div>
+  );
+
+  return (
+    <Screen title={t('addBus')} onBack={back}>
+      <p className="text-lg">{t('addBusHint')}</p>
+      {field('busNumber', t('busNumber'), 'TN-01')}
+      {field('busName', t('busName'))}
+      {field('fromText', t('currentPlace'))}
+      {field('toText', t('destinationPlace'))}
+      {field('departure', t('departure'), '06:30')}
+
+      <fieldset className="space-y-2">
+        <legend className="text-lg font-semibold">{t('runsOn')}</legend>
+        {(['daily', 'weekdays'] as Days[]).map((d) => (
+          <label key={d} className="flex min-h-[48px] items-center gap-3 text-lg">
+            <input type="radio" name="days" checked={form.days === d} onChange={() => set('days', d)} className="h-6 w-6" />
+            {d === 'daily' ? t('daily') : t('weekdays')}
+          </label>
+        ))}
+      </fieldset>
+
+      <div>
+        <label htmlFor="photo" className="block text-lg font-semibold">
+          {t('photoOptional')}
+        </label>
+        {PHOTO_UPLOAD_ENABLED ? (
+          <input
+            id="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+            className="mt-1 min-h-[48px] w-full text-base"
+          />
+        ) : (
+          <p className="mt-1 text-base text-slate-700">{t('photoUnavailable')}</p>
+        )}
+      </div>
+
+      <Button variant="accent" onClick={() => void submit()} disabled={status === 'saving'}>
+        {status === 'saving' ? t('loading') : t('submitBus')}
+      </Button>
+      {status === 'done' && <Notice>{t('busAdded')}</Notice>}
+      {status === 'large' && <Notice tone="warn">{t('photoTooLarge')}</Notice>}
+      {status === 'error' && <Notice tone="warn">{t('error')}</Notice>}
+    </Screen>
+  );
+}

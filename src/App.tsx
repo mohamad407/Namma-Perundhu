@@ -1,0 +1,87 @@
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AuthProvider, useAuth } from './app/auth';
+import { DataProvider } from './app/data';
+import { NavProvider, useNav } from './app/nav';
+import { BusDetailScreen, HomeScreen } from './features/timings/screens';
+import FloatingGuide from './features/guide/FloatingGuide';
+import BottomNav from './components/BottomNav';
+import SignInScreen from './features/auth/SignInScreen';
+
+// Heavier features load only when opened.
+const BusScene = lazy(() => import('./scene/BusScene'));
+const GuideScreen = lazy(() => import('./features/guide/GuideScreen'));
+const PhotoScreen = lazy(() => import('./features/photos/PhotoScreen'));
+const AdminScreen = lazy(() => import('./features/admin/AdminScreen'));
+const LiveBusScreen = lazy(() => import('./features/live/LiveBusScreen'));
+const CheckBusesScreen = lazy(() => import('./features/search/CheckBusesScreen'));
+const AddBusScreen = lazy(() => import('./features/add/AddBusScreen'));
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <DataProvider>
+        <NavProvider>
+          <Suspense fallback={null}>
+            <BusScene />
+          </Suspense>
+          <Shell />
+        </NavProvider>
+      </DataProvider>
+    </AuthProvider>
+  );
+}
+
+/** Nothing is reachable before sign-in. */
+function Shell() {
+  const { ready, user } = useAuth();
+  const { t } = useTranslation();
+  if (!ready) return <p className="p-6 text-lg">{t('loading')}</p>;
+  if (!user) return <SignInScreen />;
+  return <SignedInShell />;
+}
+
+function SignedInShell() {
+  const { screen } = useNav();
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
+
+  let view: ReactNode = null;
+  switch (screen.name) {
+    case 'home':
+      view = <HomeScreen />;
+      break;
+    case 'check':
+      view = <CheckBusesScreen />;
+      break;
+    case 'add':
+      view = <AddBusScreen />;
+      break;
+    case 'live':
+      view = <LiveBusScreen />;
+      break;
+    case 'bus':
+      view = <BusDetailScreen routeId={screen.routeId} tripId={screen.tripId} stopId={screen.stopId} />;
+      break;
+    case 'guide':
+      view = <GuideScreen />;
+      break;
+    case 'photo':
+      view = <PhotoScreen routeId={screen.routeId} stopId={screen.stopId} />;
+      break;
+    case 'admin':
+      view = <AdminScreen />;
+      break;
+  }
+
+  return (
+    <>
+      <Suspense fallback={<p className="p-6 text-lg">{t('loading')}</p>}>{view}</Suspense>
+      {screen.name === 'home' && <FloatingGuide />}
+      <BottomNav />
+    </>
+  );
+}
