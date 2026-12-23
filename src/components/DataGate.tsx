@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import BusLoader from './BusLoader';
 import { useData } from '../app/data';
 import type { Dataset } from '../lib/derive';
 import { Button, Notice, Screen } from './ui';
@@ -21,7 +22,7 @@ export function DataGate({
   return (
     <Screen title={title} onBack={onBack}>
       {!online && <Notice tone="warn">{t('offline')}</Notice>}
-      {status === 'loading' && <p className="text-lg">{t('loading')}</p>}
+      {status === 'loading' && <BusLoader label={t('loading')} />}
       {status === 'error' && (
         <div className="space-y-3">
           {!configured && <Notice tone="warn">{t('notConfigured')}</Notice>}
