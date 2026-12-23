@@ -56,15 +56,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Ask the server whether this email is an admin. Runs after the app is shown,
           // because a sleeping Render server can take a while to answer.
           const api = import.meta.env.VITE_API_BASE_URL;
-          if (!api) return;
+          if (!api) {
+            console.warn('Admin check skipped: VITE_API_BASE_URL is not set');
+            return;
+          }
           try {
             const res = await fetch(`${api.replace(/\/$/, '')}/api/admin/sync`, {
               method: 'POST',
               headers: { Authorization: `Bearer ${await u.getIdToken()}` },
             });
+            if (!res.ok) console.warn('Admin check failed with status', res.status);
             if (res.ok && auth.currentUser?.uid === u.uid) setIsAdmin((await res.json()).isAdmin === true);
-          } catch {
-            /* keep the value read from the database */
+          } catch (e) {
+            console.warn('Admin check could not reach the server', e);
           }
         });
       })
