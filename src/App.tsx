@@ -6,6 +6,7 @@ import { NavProvider, useNav } from './app/nav';
 import { BusDetailScreen, HomeScreen } from './features/timings/screens';
 import FloatingGuide from './features/guide/FloatingGuide';
 import BottomNav from './components/BottomNav';
+import BusLoader from './components/BusLoader';
 import SignInScreen from './features/auth/SignInScreen';
 
 // Heavier features load only when opened.
@@ -36,7 +37,7 @@ export default function App() {
 function Shell() {
   const { ready, user } = useAuth();
   const { t } = useTranslation();
-  if (!ready) return <p className="p-6 text-lg">{t('loading')}</p>;
+  if (!ready) return <BusLoader label={t('loading')} />;
   if (!user) return <SignInScreen />;
   return <SignedInShell />;
 }
@@ -79,7 +80,7 @@ function SignedInShell() {
 
   return (
     <>
-      <Suspense fallback={<p className="p-6 text-lg">{t('loading')}</p>}>{view}</Suspense>
+      <Suspense fallback={<BusLoader label={t('loading')} />}>{view}</Suspense>
       {screen.name === 'home' && <FloatingGuide />}
       <BottomNav />
     </>
