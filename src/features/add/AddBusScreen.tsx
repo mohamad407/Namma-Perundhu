@@ -1,22 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Notice, Screen } from '../../components/ui';
+import BusLoader from '../../components/BusLoader';
 import { useAuth } from '../../app/auth';
 import { useNav } from '../../app/nav';
+import { langOf } from '../../i18n';
+import { withTimeout } from '../../lib/timeout';
 import { addCommunityBus, validateCommunityInput, type CommunityInput, type Days } from '../../lib/community';
 import { PHOTO_UPLOAD_ENABLED, PhotoTooLargeError, compressImage, uploadSignedImage } from '../../lib/photos';
+
+const WAIT = {
+  ta: { sending: 'அனுப்புகிறது…', queued: 'சர்வர் இன்னும் உறுதி செய்யவில்லை. இணைய இணைப்பைச் சரிபார்த்து, இந்தப் பக்கத்தைத் திறந்தே வைக்கவும்.' },
+  en: { sending: 'Submitting…', queued: 'The server has not confirmed this yet. Check your internet and keep the app open.' },
+  hi: { sending: 'भेजा जा रहा है…', queued: 'सर्वर ने अभी पुष्टि नहीं की है। इंटरनेट जाँचें और ऐप खुला रखें।' },
+};
 
 type Errors = Partial<Record<keyof CommunityInput, string>>;
 const EMPTY: CommunityInput = { busNumber: '', busName: '', fromText: '', toText: '', departure: '', days: 'daily' };
 
 export default function AddBusScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const wait = WAIT[langOf(i18n.language) as keyof typeof WAIT] ?? WAIT.en;
   const { back } = useNav();
   const { user, signIn } = useAuth();
   const [form, setForm] = useState<CommunityInput>(EMPTY);
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
-  const [status, setStatus] = useState<'idle' | 'saving' | 'done' | 'error' | 'large'>('idle');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'queued' | 'done' | 'error' | 'large'>('idle');
+
+  // Wake a sleeping Render server early, so a photo upload does not wait for it.
+  useEffect(() => {
+    const api = import.meta.env.VITE_API_BASE_URL;
+    if (api) void fetch(`${api.replace(/\/$/, '')}/api/health`).catch(() => undefined);
+  }, []);
 
   const set = <K extends keyof CommunityInput>(k: K, v: CommunityInput[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -43,9 +59,16 @@ export default function AddBusScreen() {
       let photoUrl: string | undefined;
       if (photo && PHOTO_UPLOAD_ENABLED) {
         const blob = await compressImage(photo);
-        photoUrl = (await uploadSignedImage(blob)).secure_url;
+        photoUrl = (await withTimeout(uploadSignedImage(blob), 90_000)).secure_url;
       }
-      await addCommunityBus(user.uid, { ...v.value, photoUrl });
+      const write = addCommunityBus(user.uid, { ...v.value, photoUrl });
+      // Firestore confirms only when the server answers; do not keep the button stuck until then.
+      const slow = setTimeout(() => setStatus('queued'), 8_000);
+      try {
+        await write;
+      } finally {
+        clearTimeout(slow);
+      }
       setForm(EMPTY);
       setPhoto(null);
       setStatus('done');
@@ -116,9 +139,10 @@ export default function AddBusScreen() {
         )}
       </div>
 
-      <Button variant="accent" onClick={() => void submit()} disabled={status === 'saving'}>
-        {status === 'saving' ? t('loading') : t('submitBus')}
+      <Button variant="accent" onClick={() => void submit()} disabled={status === 'saving' || status === 'queued'}>
+        {status === 'saving' || status === 'queued' ? <BusLoader label={wait.sending} /> : t('submitBus')}
       </Button>
+      {status === 'queued' && <Notice tone="warn">{wait.queued}</Notice>}
       {status === 'done' && <Notice>{t('busAdded')}</Notice>}
       {status === 'large' && <Notice tone="warn">{t('photoTooLarge')}</Notice>}
       {status === 'error' && <Notice tone="warn">{t('error')}</Notice>}
