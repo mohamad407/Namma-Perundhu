@@ -35,3 +35,11 @@ header + main:not(:has(> section)) { background: rgb(255 255 255 / .9); backdrop
 .ticker div { display: inline-block; animation: slide 25s linear infinite; }
 @keyframes slide { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .ticker div, header + main { animation: none !important; } }
+
+/* Phones: no live blur, which is what made scrolling stutter. */
+@media (max-width: 800px), (pointer: coarse) {
+  .glass, header.glass, header.bg-brand-700, header + main:not(:has(> section)) { backdrop-filter: none; }
+  .glass { background: #fff; }
+  header.glass, header.bg-brand-700 { background: #06301f; }
+  header + main:not(:has(> section)) { background: #fff; margin-top: 12vh; animation: none; }
+}
