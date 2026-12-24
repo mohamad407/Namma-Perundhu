@@ -7,6 +7,7 @@ import type { CommunityBus } from './community';
 export type SearchResult =
   | {
       kind: 'verified';
+      departed?: boolean;
       key: string;
       busNumber: string;
       routeName: NameSet;
@@ -19,6 +20,7 @@ export type SearchResult =
     }
   | {
       kind: 'community';
+      departed?: boolean;
       key: string;
       busNumber: string;
       busName: string;
@@ -45,7 +47,7 @@ export function communityMatches(list: CommunityBus[], fromText: string, toText:
     if (!runsOn(c.days, now.weekday)) continue;
     if (!textMatches(fromText, c.fromText) || !textMatches(toText, c.toText)) continue;
     const dep = parseHHMM(c.departure);
-    if (dep === null || dep < now.minutes) continue;
+    if (dep === null) continue;
     out.push({
       kind: 'community',
       key: `c-${c.id}`,
@@ -55,6 +57,7 @@ export function communityMatches(list: CommunityBus[], fromText: string, toText:
       toText: c.toText,
       departure: c.departure,
       minutesAway: dep - now.minutes,
+      departed: dep < now.minutes,
       photoUrl: c.verified && c.photoStatus === 'approved' ? c.photoUrl : undefined,
     });
   }
@@ -76,7 +79,10 @@ export function verifiedMatches(ds: Dataset, fromText: string, toText: string, n
       if (f.stopId === t.stopId) continue;
       const reachable = stopsReachableFrom(ds, f.stopId);
       if (!reachable.some((s) => s.stopId === t.stopId)) continue;
-      for (const j of findJourneys(ds, f.stopId, t.stopId, now)) {
+      // Upcoming trips first, then the whole day so earlier trips are listed too.
+      const upcoming = findJourneys(ds, f.stopId, t.stopId, now).map((j) => ({ j, departed: false }));
+      const allDay = findJourneys(ds, f.stopId, t.stopId, { ...now, minutes: 0 }).map((j) => ({ j, departed: true }));
+      for (const { j, departed } of [...upcoming, ...allDay]) {
         const key = `v-${j.routeId}-${j.tripId}-${f.stopId}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -89,6 +95,7 @@ export function verifiedMatches(ds: Dataset, fromText: string, toText: string, n
           departure: j.board.display,
           arriveAt: j.arriveAt,
           minutesAway: j.board.minutesAway,
+          departed,
           routeId: j.routeId,
           tripId: j.tripId,
           fromStopId: f.stopId,
@@ -108,7 +115,10 @@ export function searchBuses(
   now: IstNow,
 ): SearchResult[] {
   if (normalizeText(fromText).length < 2 || normalizeText(toText).length < 2) return [];
-  const verified = verifiedMatches(ds, fromText, toText, now).sort((a, b) => a.minutesAway - b.minutesAway);
-  const comm = communityMatches(community, fromText, toText, now).sort((a, b) => a.minutesAway - b.minutesAway);
+  // Buses still to come are listed first, then the ones that have already left today.
+  const order = (a: SearchResult, b: SearchResult) =>
+    Number(a.departed) - Number(b.departed) || a.minutesAway - b.minutesAway;
+  const verified = verifiedMatches(ds, fromText, toText, now).sort(order);
+  const comm = communityMatches(community, fromText, toText, now).sort(order);
   return [...verified, ...comm];
 }
