@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitch, Notice } from '../../components/ui';
+import BusRoad from '../../components/BusRoad';
 import { useAuth } from '../../app/auth';
 import { langOf } from '../../i18n';
 
@@ -57,6 +58,9 @@ export default function SignInScreen() {
             </button>
           </div>
         </section>
+        <div className="px-3 pt-3">
+          <BusRoad />
+        </div>
         <div className="ticker" aria-hidden="true">
           <div>{'காட்பாடி • Katpadi • பாகாயம் • Bagayam • '.repeat(8)}</div>
         </div>
