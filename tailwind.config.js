@@ -11,7 +11,7 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Noto Sans Tamil"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
+        sans: ['"Anek Tamil"', '"Anek Devanagari"', 'system-ui', 'sans-serif'],
       },
     },
   },
