@@ -5,7 +5,7 @@ export type Screen =
   | { name: 'profile' }
   | { name: 'check' }
   | { name: 'add' }
-  | { name: 'live' }
+  | { name: 'live'; bus?: string }
   | { name: 'bus'; routeId: string; tripId: string; stopId: string }
   | { name: 'guide' }
   | { name: 'photo'; routeId: string; stopId: string }
