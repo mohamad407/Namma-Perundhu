@@ -7,6 +7,7 @@ import { BusDetailScreen, HomeScreen } from './features/timings/screens';
 import FloatingGuide from './features/guide/FloatingGuide';
 import BottomNav from './components/BottomNav';
 import BusLoader from './components/BusLoader';
+import ProfileScreen from './features/profile/ProfileScreen';
 import SignInScreen from './features/auth/SignInScreen';
 
 // Heavier features load only when opened.
@@ -18,14 +19,19 @@ const LiveBusScreen = lazy(() => import('./features/live/LiveBusScreen'));
 const CheckBusesScreen = lazy(() => import('./features/search/CheckBusesScreen'));
 const AddBusScreen = lazy(() => import('./features/add/AddBusScreen'));
 
+// Phones skip the 3D scene completely: not downloaded, not drawn.
+const phone = window.matchMedia('(max-width: 800px), (pointer: coarse)').matches;
+
 export default function App() {
   return (
     <AuthProvider>
       <DataProvider>
         <NavProvider>
-          <Suspense fallback={null}>
-            <BusScene />
-          </Suspense>
+          {!phone && (
+            <Suspense fallback={null}>
+              <BusScene />
+            </Suspense>
+          )}
           <Shell />
         </NavProvider>
       </DataProvider>
@@ -54,6 +60,9 @@ function SignedInShell() {
   switch (screen.name) {
     case 'home':
       view = <HomeScreen />;
+      break;
+    case 'profile':
+      view = <ProfileScreen />;
       break;
     case 'check':
       view = <CheckBusesScreen />;
