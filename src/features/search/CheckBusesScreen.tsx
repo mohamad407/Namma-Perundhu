@@ -11,6 +11,8 @@ import { searchBuses, type SearchResult } from '../../lib/search';
 import { withTimeout } from '../../lib/timeout';
 import { langOf } from '../../i18n';
 
+const LEFT = { en: 'Already left today', ta: 'இன்று புறப்பட்டுவிட்டது', hi: 'आज जा चुकी है' };
+
 export default function CheckBusesScreen() {
   const { t } = useTranslation();
   const { back } = useNav();
@@ -102,6 +104,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                   <p className="text-2xl font-bold">{r.busNumber || pick(r.routeName, lang)}</p>
                   <p className="text-base">{pick(r.routeName, lang)}</p>
                   <p className="mt-2 text-3xl font-bold text-brand-700">{r.departure}</p>
+                  {r.departed && <p className="font-semibold text-amber-800">{LEFT[lang as keyof typeof LEFT] ?? LEFT.en}</p>}
                   <p className="text-base text-slate-700">{t('arriveAt', { time: r.arriveAt })}</p>
                 </button>
               ) : (
@@ -110,6 +113,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                   <p className="text-2xl font-bold">{r.busNumber}</p>
                   <p className="text-base">{r.busName}</p>
                   <p className="mt-2 text-3xl font-bold text-brand-700">{r.departure}</p>
+                  {r.departed && <p className="font-semibold text-amber-800">{LEFT[lang as keyof typeof LEFT] ?? LEFT.en}</p>}
                   <p className="text-base text-slate-700">
                     {r.fromText} → {r.toText}
                   </p>
