@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 export type Screen =
   | { name: 'home' }
+  | { name: 'profile' }
   | { name: 'check' }
   | { name: 'add' }
   | { name: 'live' }
