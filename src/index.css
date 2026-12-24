@@ -43,3 +43,18 @@ header + main:not(:has(> section)) { background: rgb(255 255 255 / .9); backdrop
   header.glass, header.bg-brand-700 { background: #06301f; }
   header + main:not(:has(> section)) { background: #fff; margin-top: 12vh; animation: none; }
 }
+
+/* Bottom bar: icon over a short label. */
+.bottom-nav { grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid #dcefe2; }
+.bottom-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; }
+.bottom-nav [aria-current] { background: #dcefe2; color: #0f3b25; }
+.bottom-nav svg { width: 22px; height: 22px; }
+html, body { overflow-x: hidden; }
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (max-width: 800px), (pointer: coarse) {
+  body { background: #eef5f0; color: #0f172a; }
+  header + main:not(:has(> section)) { margin: 12px 8px 7rem; border-radius: 18px; box-shadow: 0 1px 4px #0002; }
+  main > section.text-white:first-child { background: #175c36; }
+  .glass { box-shadow: 0 1px 4px #0002; }
+  .rise { animation: none; }
+}
