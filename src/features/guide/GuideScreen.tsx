@@ -4,8 +4,8 @@ import { DataGate } from '../../components/DataGate';
 import { Button, Notice } from '../../components/ui';
 import { useNav } from '../../app/nav';
 import type { Dataset } from '../../lib/derive';
-import { pick, stopIndex } from '../../lib/derive';
-import { buildAiContext, matchByName } from '../../lib/guide';
+import { departuresFor, pick, stopIndex } from '../../lib/derive';
+import { buildAiContext, matchByName, normalizeText } from '../../lib/guide';
 import { askGuideAI } from '../../lib/ai';
 import { listen, speak } from '../../lib/speech';
 import { istNow } from '../../lib/time';
@@ -13,6 +13,12 @@ import { LANG_NAME, LANG_TAG, langOf } from '../../i18n';
 
 type Msg = { id: number; from: 'bot' | 'me'; text: string };
 type Opt = { label: string; onPick: () => void };
+
+const SAY = {
+  en: { hello: 'Vanakkam! Type a stop name and I will show the next buses.', empty: 'No timetable has been added yet. An admin needs to add routes first.', none: 'No more buses listed today for', next: 'Next buses at', unsure: 'I could not find that. Type a stop name, or use a button below.' },
+  ta: { hello: 'வணக்கம்! நிறுத்தத்தின் பெயரைத் தட்டச்சு செய்யுங்கள். அடுத்த பேருந்துகளைக் காட்டுகிறேன்.', empty: 'இன்னும் நேர அட்டவணை சேர்க்கப்படவில்லை. நிர்வாகி முதலில் வழித்தடங்களைச் சேர்க்க வேண்டும்.', none: 'இன்று வேறு பேருந்துகள் பட்டியலில் இல்லை:', next: 'அடுத்த பேருந்துகள்:', unsure: 'கண்டுபிடிக்க முடியவில்லை. நிறுத்தத்தின் பெயரைத் தட்டச்சு செய்யுங்கள்.' },
+  hi: { hello: 'नमस्ते! स्टॉप का नाम लिखें, मैं अगली बसें बताऊँगा।', empty: 'अभी कोई समय-सारणी नहीं जोड़ी गई है। पहले एडमिन को रूट जोड़ने होंगे।', none: 'आज और कोई बस सूची में नहीं है:', next: 'अगली बसें:', unsure: 'नहीं मिला। स्टॉप का नाम लिखें।' },
+};
 
 /** Vazhikaatti: one question at a time, uses only app data, falls back to buttons. */
 export default function GuideScreen() {
@@ -49,21 +55,20 @@ export function GuideChat({ ds }: { ds: Dataset }) {
     setOpts([]);
     setBusy(true);
 
-    const hits = matchByName(q, stops);
-    if (hits.length > 0) {
-      say('bot', t('guideDidYouMean'));
-      setOpts([
-        ...hits.map((s) => ({
-          label: pick(s.name, lang),
-          onPick: () => push({ name: 'check' }),
-        })),
-        ...defaultOpts(),
-      ]);
-    } else {
-      const answer = await askGuideAI(q, buildAiContext(ds, istNow(), LANG_NAME[lang]));
-      say('bot', answer ?? t('guideUnsure'));
-      setOpts(defaultOpts());
-    }
+    const words = SAY[lang as keyof typeof SAY] ?? SAY.en;
+    const stop = matchByName(q, stops)[0];
+    let reply: string;
+    if (/^(hi|hello|hey|vanakkam|வணக்கம்|नमस्ते)$/.test(normalizeText(q))) reply = words.hello;
+    else if (stops.length === 0) reply = words.empty;
+    else if (stop) {
+      const next = departuresFor(ds, { stopId: stop.stopId, now: istNow() }).slice(0, 3);
+      const name = pick(stop.name, lang);
+      reply = next.length
+        ? `${words.next} ${name}\n` + next.map((d) => `${d.display} · ${pick(d.routeName, lang)}`).join('\n')
+        : `${words.none} ${name}`;
+    } else reply = (await askGuideAI(q, buildAiContext(ds, istNow(), LANG_NAME[lang]))) ?? words.unsure;
+    say('bot', reply);
+    setOpts([...defaultOpts(), { label: t('liveBus'), onPick: () => push({ name: 'live' }) }]);
     setBusy(false);
   };
 
@@ -81,10 +86,10 @@ export function GuideChat({ ds }: { ds: Dataset }) {
           <div
             key={m.id}
             className={
-              m.from === 'bot' ? 'mr-6 rounded-2xl border-2 border-brand-700 bg-white p-4' : 'ml-6 rounded-2xl bg-amber-100 p-4'
+              m.from === 'bot' ? 'mr-6 rounded-2xl bg-brand-50 p-3' : 'ml-6 rounded-2xl bg-brand-100 p-3'
             }
           >
-            <p className="text-lg">{m.text}</p>
+            <p className="whitespace-pre-line text-base">{m.text}</p>
             {m.from === 'bot' && (
               <button
                 type="button"
