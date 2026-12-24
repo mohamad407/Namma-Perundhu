@@ -23,9 +23,9 @@ const POLL_MS = 20_000;
  */
 export default function LiveBusScreen() {
   const { t } = useTranslation();
-  const { back } = useNav();
+  const { back, screen } = useNav();
   const { user, signIn } = useAuth();
-  const [bus, setBus] = useState('');
+  const [bus, setBus] = useState(screen.name === 'live' ? (screen.bus ?? '') : '');
   const [consent, setConsent] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [sharingBus, setSharingBus] = useState('');
@@ -138,6 +138,20 @@ export default function LiveBusScreen() {
         />
       </div>
 
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        {viewing === '' ? null : points.length === 0 ? (
+          <p className="text-lg">{t('liveNone')}</p>
+        ) : (
+          <>
+            <p className="text-lg font-semibold">{t('liveCount', { count: points.length })}</p>
+            <p className="text-base text-slate-700">{t('liveSeen', { mins: minsAgo })}</p>
+          </>
+        )}
+        <p className="mt-2 text-sm text-slate-700">{t('liveMapNote')}</p>
+      </div>
+
+      <LiveMap points={points} />
+
       <label className="flex min-h-[48px] items-start gap-3 text-base">
         <input
           type="checkbox"
@@ -164,19 +178,6 @@ export default function LiveBusScreen() {
       {msg === 'noPermission' && <Notice tone="warn">{t('liveNoPermission')}</Notice>}
       {msg === 'sharing' && <Notice>{t('liveSharing', { bus: sharingBus })}</Notice>}
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        {viewing === '' ? null : points.length === 0 ? (
-          <p className="text-lg">{t('liveNone')}</p>
-        ) : (
-          <>
-            <p className="text-lg font-semibold">{t('liveCount', { count: points.length })}</p>
-            <p className="text-base text-slate-700">{t('liveSeen', { mins: minsAgo })}</p>
-          </>
-        )}
-        <p className="mt-2 text-sm text-slate-700">{t('liveMapNote')}</p>
-      </div>
-
-      <LiveMap points={points} />
     </Screen>
   );
 }
@@ -228,7 +229,7 @@ function LiveMap({ points }: { points: Sighting[] }) {
       // Text nodes, not HTML: the bus number and place names come from users.
       const label = document.createElement('span');
       label.textContent = t('liveSeen', { mins: Math.round((Date.now() - p.reportedAt.getTime()) / 60000) });
-      L.circleMarker([p.lat, p.lng], { radius: 10, color: '#7f1d1d', fillColor: '#dc2626', fillOpacity: 0.85 })
+      L.circleMarker([p.lat, p.lng], { radius: 10, color: '#0f3b25', fillColor: '#2f8c55', fillOpacity: 0.85 })
         .bindPopup(label)
         .addTo(layer);
     }
