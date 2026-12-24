@@ -13,6 +13,8 @@ import { langOf } from '../../i18n';
 
 const LEFT = { en: 'Already left today', ta: 'இன்று புறப்பட்டுவிட்டது', hi: 'आज जा चुकी है' };
 
+const TIMES = { en: 'Timetable', ta: 'நேர அட்டவணை', hi: 'समय-सारणी' };
+
 export default function CheckBusesScreen() {
   const { t } = useTranslation();
   const { back } = useNav();
@@ -94,10 +96,14 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
           <div className="grid gap-3">
             {results.map((r) =>
               r.kind === 'verified' ? (
+                <div key={r.key} className="grid gap-2">
                 <button
-                  key={r.key}
                   type="button"
-                  onClick={() => push({ name: 'bus', routeId: r.routeId, tripId: r.tripId, stopId: r.fromStopId })}
+                  onClick={() =>
+                    r.busNumber
+                      ? push({ name: 'live', bus: r.busNumber })
+                      : push({ name: 'bus', routeId: r.routeId, tripId: r.tripId, stopId: r.fromStopId })
+                  }
                   className="rounded-2xl border-2 border-brand-700 bg-white p-4 text-left"
                 >
                   <ResultHead badge={t('badgeVerified')} tone="verified" />
@@ -107,6 +113,12 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                   {r.departed && <p className="font-semibold text-amber-800">{LEFT[lang as keyof typeof LEFT] ?? LEFT.en}</p>}
                   <p className="text-base text-slate-700">{t('arriveAt', { time: r.arriveAt })}</p>
                 </button>
+                {r.busNumber && (
+                  <Button variant="secondary" onClick={() => push({ name: 'bus', routeId: r.routeId, tripId: r.tripId, stopId: r.fromStopId })}>
+                    🕒 {TIMES[lang as keyof typeof TIMES] ?? TIMES.en}
+                  </Button>
+                )}
+                </div>
               ) : (
                 <div key={r.key} className="rounded-2xl border-2 border-dashed border-slate-500 bg-white p-4">
                   <ResultHead badge={t('badgeCommunity')} tone="community" />
@@ -118,7 +130,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                     {r.fromText} → {r.toText}
                   </p>
                   {r.photoUrl && <img src={r.photoUrl} alt="" loading="lazy" className="mt-3 w-full rounded-xl" />}
-                  <Button variant="secondary" className="mt-3" onClick={() => push({ name: 'live' })}>
+                  <Button variant="secondary" className="mt-3" onClick={() => push({ name: 'live', bus: r.busNumber })}>
                     📍 {t('liveBus')}
                   </Button>
                 </div>
