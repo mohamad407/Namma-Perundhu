@@ -77,8 +77,8 @@ describe('search', () => {
     expect(r[0]).toMatchObject({ kind: 'community', busNumber: 'TN-99', minutesAway: 30 });
   });
 
-  it('drops community entries that already left, or that do not run today', () => {
-    expect(communityMatches([community({ departure: '07:00' })], 'Katpadi', 'Bagayam', now)).toEqual([]);
+  it('marks entries that already left, and drops those that do not run today', () => {
+    expect(communityMatches([community({ departure: '07:00' })], 'Katpadi', 'Bagayam', now)[0]).toMatchObject({ departed: true });
     expect(communityMatches([community({ days: 'weekdays' })], 'Katpadi', 'Bagayam', { ...now, weekday: 6 })).toEqual([]);
   });
 
