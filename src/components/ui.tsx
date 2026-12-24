@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode 
 import { useTranslation } from 'react-i18next';
 import { ensureLanguage, LANG_LABEL, LANGS, type Lang, langOf } from '../i18n';
 import i18n from '../i18n';
-import { useAuth } from '../app/auth';
 
 type Variant = 'primary' | 'secondary' | 'accent';
 
@@ -79,7 +78,6 @@ export function LanguageSwitch() {
 
 export function Header({ title, onBack }: { title: string; onBack?: () => void }) {
   const { t } = useTranslation();
-  const { user, signOut } = useAuth();
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     h1.current?.focus();
@@ -101,11 +99,6 @@ export function Header({ title, onBack }: { title: string; onBack?: () => void }
         </h1>
         <div className="ml-auto flex items-center gap-2">
           <TextSizeToggle />
-          {user && (
-            <button type="button" onClick={() => void signOut()} className="min-h-[48px] rounded-xl bg-white px-3 text-base font-semibold text-brand-800">
-              {t('signOut')}
-            </button>
-          )}
         </div>
       </div>
     </header>
