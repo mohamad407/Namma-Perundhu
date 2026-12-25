@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type * as LeafletNs from 'leaflet';
+import { districtCentre } from '../../lib/district';
 import PlaceText from './PlaceText';
 import { Button, Notice, Screen } from '../../components/ui';
 import { useAuth } from '../../app/auth';
@@ -15,7 +16,6 @@ import {
   type Sighting,
 } from '../../lib/live';
 
-const VELLORE_CENTRE: [number, number] = [12.9165, 79.1325];
 const POLL_MS = 20_000;
 
 /**
@@ -202,7 +202,7 @@ function LiveMap({ points }: { points: Sighting[] }) {
         await import('leaflet/dist/leaflet.css');
         if (cancelled || !hostRef.current) return;
         LRef.current = L;
-        const map = L.map(hostRef.current).setView(VELLORE_CENTRE, 14);
+        const map = L.map(hostRef.current).setView(districtCentre(), 14);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
           attribution: '© OpenStreetMap contributors',
