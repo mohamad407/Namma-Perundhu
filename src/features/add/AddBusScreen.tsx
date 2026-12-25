@@ -1,3 +1,4 @@
+import { from12 } from '../../lib/time';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Notice, Screen } from '../../components/ui';
@@ -40,6 +41,7 @@ export default function AddBusScreen() {
   }, []);
 
   const [detail, setDetail] = useState('');
+  const [pm, setPm] = useState(false);
 
   const set = <K extends keyof CommunityInput>(k: K, v: CommunityInput[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -55,7 +57,7 @@ export default function AddBusScreen() {
   const submit = async () => {
     if (!user) return;
     setStatus('idle');
-    const v = validateCommunityInput(form);
+    const v = validateCommunityInput({ ...form, departure: from12(form.departure, pm) });
     if (!v.ok) {
       setErrors({ [v.field]: reasonText(v.reason) });
       return;
@@ -121,7 +123,20 @@ export default function AddBusScreen() {
       {field('busName', t('busName'))}
       {field('fromText', t('currentPlace'))}
       {field('toText', t('destinationPlace'))}
-      {field('departure', t('departure'), '06:30')}
+      {field('departure', t('departure'), '6:30')}
+      <div role="group" aria-label="AM or PM" className="grid grid-cols-2 gap-2">
+        {([['AM', false], ['PM', true]] as const).map(([label, value]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={pm === value}
+            onClick={() => setPm(value)}
+            className={`min-h-[48px] rounded-xl border-2 border-brand-700 text-lg font-bold ${pm === value ? 'bg-brand-700 text-white' : 'bg-white text-brand-800'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <fieldset className="space-y-2">
         <legend className="text-lg font-semibold">{t('runsOn')}</legend>
