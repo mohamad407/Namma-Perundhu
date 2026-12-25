@@ -9,6 +9,9 @@ import { withTimeout } from '../../lib/timeout';
 import { addCommunityBus, validateCommunityInput, type CommunityInput, type Days } from '../../lib/community';
 import { PHOTO_UPLOAD_ENABLED, PhotoTooLargeError, compressImage, uploadSignedImage } from '../../lib/photos';
 
+import DistrictPicker from '../../components/DistrictPicker';
+import { useDistrict } from '../../lib/district';
+
 const WAIT = {
   ta: { sending: 'அனுப்புகிறது…', queued: 'சர்வர் இன்னும் உறுதி செய்யவில்லை. இணைய இணைப்பைச் சரிபார்த்து, இந்தப் பக்கத்தைத் திறந்தே வைக்கவும்.' },
   en: { sending: 'Submitting…', queued: 'The server has not confirmed this yet. Check your internet and keep the app open.' },
@@ -27,6 +30,8 @@ export default function AddBusScreen() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<'idle' | 'saving' | 'queued' | 'done' | 'error' | 'large'>('idle');
+
+  const [district, setDistrict] = useDistrict();
 
   // Wake a sleeping Render server early, so a photo upload does not wait for it.
   useEffect(() => {
@@ -61,7 +66,7 @@ export default function AddBusScreen() {
         const blob = await compressImage(photo);
         photoUrl = (await withTimeout(uploadSignedImage(blob), 90_000)).secure_url;
       }
-      const write = addCommunityBus(user.uid, { ...v.value, photoUrl });
+      const write = addCommunityBus(user.uid, { ...v.value, photoUrl, district });
       // Firestore confirms only when the server answers; do not keep the button stuck until then.
       const slow = setTimeout(() => setStatus('queued'), 8_000);
       try {
@@ -106,6 +111,7 @@ export default function AddBusScreen() {
   return (
     <Screen title={t('addBus')} onBack={back}>
       <p className="text-lg">{t('addBusHint')}</p>
+      <DistrictPicker value={district} onChange={setDistrict} />
       {field('busNumber', t('busNumber'), 'TN-01')}
       {field('busName', t('busName'))}
       {field('fromText', t('currentPlace'))}
