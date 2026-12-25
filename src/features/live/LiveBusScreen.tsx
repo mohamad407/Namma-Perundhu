@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type * as LeafletNs from 'leaflet';
+import PlaceText from './PlaceText';
 import { Button, Notice, Screen } from '../../components/ui';
 import { useAuth } from '../../app/auth';
 import { useNav } from '../../app/nav';
@@ -150,6 +151,7 @@ export default function LiveBusScreen() {
         <p className="mt-2 text-sm text-slate-700">{t('liveMapNote')}</p>
       </div>
 
+      <PlaceText points={points} />
       <LiveMap points={points} />
 
       <label className="flex min-h-[48px] items-start gap-3 text-base">
