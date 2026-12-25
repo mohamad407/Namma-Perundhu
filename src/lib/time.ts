@@ -61,3 +61,20 @@ export function formatIST(date: Date, lang: string): string {
     minute: '2-digit',
   }).format(date);
 }
+
+/** "5:30" + PM → "17:30". A 24-hour value such as "17:30" is kept as typed. */
+export function from12(text: string, pm: boolean): string {
+  const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(text.trim());
+  if (!m) return text;
+  let h = Number(m[1]);
+  if (h >= 1 && h <= 12) h = (h % 12) + (pm ? 12 : 0);
+  return `${String(h).padStart(2, '0')}:${m[2]}`;
+}
+
+/** "17:30" → "5:30 PM". Anything else is returned unchanged. */
+export function to12(hhmm: string): string {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm);
+  if (!m) return hhmm;
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+}
