@@ -1,3 +1,4 @@
+import { to12 } from '../../lib/time';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../app/auth';
@@ -64,7 +65,7 @@ export default function MyBuses() {
       {matched.slice(0, limit).map((b) => (
         <div key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-brand-200 bg-white p-3">
           <div className="min-w-0">
-            <p className="font-bold">{b.busNumber} · {b.departure}</p>
+            <p className="font-bold">{b.busNumber} · {to12(b.departure)}</p>
             <p className="break-words text-slate-600">{b.fromText} → {b.toText}</p>
           </div>
           <button type="button" onClick={() => void remove(b.id)} className={`min-h-[48px] shrink-0 rounded-xl border border-red-700 px-3 font-semibold ${asking === b.id ? 'bg-red-700 text-white' : 'text-red-700'}`}>
