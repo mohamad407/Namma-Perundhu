@@ -39,6 +39,8 @@ export default function AddBusScreen() {
     if (api) void fetch(`${api.replace(/\/$/, '')}/api/health`).catch(() => undefined);
   }, []);
 
+  const [detail, setDetail] = useState('');
+
   const set = <K extends keyof CommunityInput>(k: K, v: CommunityInput[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   const reasonText = (reason: string) =>
@@ -78,6 +80,9 @@ export default function AddBusScreen() {
       setPhoto(null);
       setStatus('done');
     } catch (e) {
+      console.error('Add bus failed', e);
+      const err = e as { code?: string; message?: string };
+      setDetail(err.code ?? err.message ?? 'unknown');
       setStatus(e instanceof PhotoTooLargeError ? 'large' : 'error');
     }
   };
@@ -151,7 +156,11 @@ export default function AddBusScreen() {
       {status === 'queued' && <Notice tone="warn">{wait.queued}</Notice>}
       {status === 'done' && <Notice>{t('busAdded')}</Notice>}
       {status === 'large' && <Notice tone="warn">{t('photoTooLarge')}</Notice>}
-      {status === 'error' && <Notice tone="warn">{t('error')}</Notice>}
+      {status === 'error' && (
+        <Notice tone="warn">
+          {t('error')} <span className="block break-all text-sm">({detail})</span>
+        </Notice>
+      )}
     </Screen>
   );
 }
