@@ -101,7 +101,7 @@ function toCommunity(id: string, d: Record<string, unknown>): CommunityBus {
 }
 
 export async function listActiveCommunityBuses(): Promise<CommunityBus[]> {
-  const snap = await getDocs(query(collection(db, 'communityBuses'), where('status', '==', 'active'), limit(300)));
+  const snap = await getDocs(query(collection(db, 'communityBuses'), where('status', '==', 'active'), limit(1000)));
   return snap.docs.map((d) => toCommunity(d.id, d.data()));
 }
 
