@@ -1,3 +1,4 @@
+import MyBuses from './MyBuses';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../app/auth';
 import { useNav } from '../../app/nav';
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
           <p className="break-all text-base text-slate-600">{user?.email}</p>
         </div>
       </div>
+      <MyBuses />
       <LanguageSwitch />
       <div className="rounded-2xl bg-brand-800 p-3 text-white">
         <TextSizeToggle />
