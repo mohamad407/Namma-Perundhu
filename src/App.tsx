@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './app/auth';
 import { DataProvider } from './app/data';
@@ -8,6 +8,7 @@ import FloatingGuide from './features/guide/FloatingGuide';
 import BottomNav from './components/BottomNav';
 import BusLoader from './components/BusLoader';
 import ProfileScreen from './features/profile/ProfileScreen';
+import RulesScreen, { rulesAccepted } from './features/rules/RulesScreen';
 import SignInScreen from './features/auth/SignInScreen';
 
 // Heavier features load only when opened.
@@ -43,8 +44,10 @@ export default function App() {
 function Shell() {
   const { ready, user } = useAuth();
   const { t } = useTranslation();
+  const [agreed, setAgreed] = useState(rulesAccepted);
   if (!ready) return <BusLoader label={t('loading')} />;
   if (!user) return <SignInScreen />;
+  if (!agreed) return <RulesScreen onDone={() => setAgreed(true)} />;
   return <SignedInShell />;
 }
 
