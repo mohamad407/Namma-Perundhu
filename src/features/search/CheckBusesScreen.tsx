@@ -13,6 +13,21 @@ import { langOf } from '../../i18n';
 
 const LEFT = { en: 'Already left today', ta: 'இன்று புறப்பட்டுவிட்டது', hi: 'आज जा चुकी है' };
 
+const UI = {
+  en: { swap: 'Swap', recent: 'Recent searches', found: 'Buses found' },
+  ta: { swap: 'இடம் மாற்று', recent: 'சமீபத்திய தேடல்கள்', found: 'கிடைத்த பேருந்துகள்' },
+  hi: { swap: 'अदला-बदली', recent: 'हाल की खोज', found: 'मिली बसें' },
+};
+const RECENT = 'np-recent';
+const loadRecent = (): [string, string][] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(RECENT) ?? '[]');
+    return Array.isArray(v) ? (v as [string, string][]).slice(0, 4) : [];
+  } catch {
+    return [];
+  }
+};
+
 const TIMES = { en: 'Timetable', ta: 'நேர அட்டவணை', hi: 'समय-सारणी' };
 
 export default function CheckBusesScreen() {
@@ -29,6 +44,8 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
   const { t, i18n } = useTranslation();
   const { push } = useNav();
   const lang = langOf(i18n.language);
+  const ui = UI[lang as keyof typeof UI] ?? UI.en;
+  const [recent, setRecent] = useState(loadRecent);
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
   const [community, setCommunity] = useState<CommunityBus[] | null>(null);
@@ -47,13 +64,23 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
   }, []);
 
 
-  const search = () => {
+  const search = (from = fromText, to = toText) => {
+    if (community === null && !communityFailed) return;
     setError('');
-    const a = fromText.trim();
-    const b = toText.trim();
+    const a = from.trim();
+    const b = to.trim();
     if (!a || !b) return setError(t('fieldRequired'));
     if (normalizeText(a) === normalizeText(b)) return setError(t('sameStops'));
     setResults(searchBuses(ds, community ?? [], a, b, istNow()));
+    const next: [string, string][] = [[a, b], ...recent.filter(([x, y]) => x !== a || y !== b)].slice(0, 4) as [string, string][];
+    setRecent(next);
+    try {
+      localStorage.setItem(RECENT, JSON.stringify(next));
+    } catch {
+      /* private mode: recent searches last only while the page is open */
+    }
+    (document.activeElement as HTMLElement | null)?.blur(); // close the phone keyboard
+    setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 50);
   };
 
 
@@ -61,39 +88,63 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
     <>
       <p className="text-lg">{t('checkBusesHint')}</p>
 
-      <div className="grid gap-3">
-        <label className="text-lg font-semibold" htmlFor="from-input">
-          {t('currentPlace')}
-        </label>
-        <input
-          id="from-input"
-          value={fromText}
-          onChange={(e) => setFromText(e.target.value)}
-          className="min-h-[48px] w-full rounded-xl border-2 border-brand-700 bg-white px-3 text-lg"
-        />
-        <label className="text-lg font-semibold" htmlFor="to-input">
-          {t('destinationPlace')}
-        </label>
-        <input
-          id="to-input"
-          value={toText}
-          onChange={(e) => setToText(e.target.value)}
-          className="min-h-[48px] w-full rounded-xl border-2 border-brand-700 bg-white px-3 text-lg"
-        />
-      </div>
+      <form
+        className="grid gap-3 rounded-2xl bg-brand-50 p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          search();
+        }}
+      >
+        <label className="font-semibold" htmlFor="from-input">{t('currentPlace')}</label>
+        <input id="from-input" value={fromText} onChange={(e) => setFromText(e.target.value)} enterKeyHint="next" className="min-h-[52px] w-full rounded-xl border border-brand-300 bg-white px-4 text-lg focus:border-brand-700" />
+        <button
+          type="button"
+          onClick={() => {
+            setFromText(toText);
+            setToText(fromText);
+            setResults(null);
+          }}
+          className="min-h-[44px] justify-self-end rounded-full border border-brand-300 bg-white px-4 font-semibold text-brand-800"
+        >
+          ⇅ {ui.swap}
+        </button>
+        <label className="font-semibold" htmlFor="to-input">{t('destinationPlace')}</label>
+        <input id="to-input" value={toText} onChange={(e) => setToText(e.target.value)} enterKeyHint="search" className="min-h-[52px] w-full rounded-xl border border-brand-300 bg-white px-4 text-lg focus:border-brand-700" />
+        {error && <Notice tone="warn">{error}</Notice>}
+        {communityFailed && <Notice tone="warn">{t('error')}</Notice>}
+        <button type="submit" disabled={community === null && !communityFailed} className="min-h-[52px] rounded-xl bg-brand-700 text-lg font-semibold text-white disabled:opacity-60">
+          {community === null && !communityFailed ? t('searching') : t('searchBuses')}
+        </button>
+      </form>
 
-      {error && <Notice tone="warn">{error}</Notice>}
-      {communityFailed && <Notice tone="warn">{t('error')}</Notice>}
-
-      <Button onClick={search} disabled={community === null && !communityFailed}>
-        {community === null && !communityFailed ? t('searching') : t('searchBuses')}
-      </Button>
+      {recent.length > 0 && results === null && (
+        <div className="grid gap-2">
+          <p className="font-semibold text-slate-700">{ui.recent}</p>
+          {recent.map(([a, b]) => (
+            <button
+              key={`${a}|${b}`}
+              type="button"
+              onClick={() => {
+                setFromText(a);
+                setToText(b);
+                search(a, b);
+              }}
+              className="min-h-[48px] rounded-xl border border-brand-200 bg-white px-4 text-left"
+            >
+              {a} → {b}
+            </button>
+          ))}
+        </div>
+      )}
 
       {results !== null &&
         (results.length === 0 ? (
           <Empty title={t('noResults')} hint={t('noResultsHint')} />
         ) : (
-          <div className="grid gap-3">
+          <div id="results" className="grid scroll-mt-24 gap-3">
+            <p className="font-semibold text-slate-700">
+              {ui.found}: {results.length}
+            </p>
             {results.map((r) =>
               r.kind === 'verified' ? (
                 <div key={r.key} className="grid gap-2">
