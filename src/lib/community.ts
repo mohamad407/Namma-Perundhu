@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, limit, query, serverTimestamp, updateDoc, where, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, limit, query, serverTimestamp, updateDoc, where, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { normalizeText } from './guide';
 
@@ -111,4 +111,9 @@ export async function adminVerifyCommunityBus(id: string, hasPhoto: boolean): Pr
 
 export async function adminRemoveCommunityBus(id: string): Promise<void> {
   await updateDoc(doc(db, 'communityBuses', id), { status: 'removed' });
+}
+
+/** Allowed for the uploader and for admins (enforced by the database rules). */
+export async function deleteCommunityBus(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'communityBuses', id));
 }
