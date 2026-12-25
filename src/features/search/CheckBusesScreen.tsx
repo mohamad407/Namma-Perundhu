@@ -5,7 +5,7 @@ import { DataGate } from '../../components/DataGate';
 import { useNav } from '../../app/nav';
 import { pick, type Dataset } from '../../lib/derive';
 import { normalizeText } from '../../lib/guide';
-import { istNow } from '../../lib/time';
+import { istNow, to12 } from '../../lib/time';
 import { listActiveCommunityBuses, type CommunityBus } from '../../lib/community';
 import { searchBuses, type SearchResult } from '../../lib/search';
 import { withTimeout } from '../../lib/timeout';
@@ -194,9 +194,9 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                   <ResultHead badge={t('badgeVerified')} tone="verified" />
                   <p className="text-2xl font-bold">{r.busNumber || pick(r.routeName, lang)}</p>
                   <p className="text-base">{pick(r.routeName, lang)}</p>
-                  <p className="mt-2 text-3xl font-bold text-brand-700">{r.departure}</p>
+                  <p className="mt-2 text-3xl font-bold text-brand-700">{to12(r.departure)}</p>
                   {r.departed && <p className="font-semibold text-amber-800">{LEFT[lang as keyof typeof LEFT] ?? LEFT.en}</p>}
-                  <p className="text-base text-slate-700">{t('arriveAt', { time: r.arriveAt })}</p>
+                  <p className="text-base text-slate-700">{t('arriveAt', { time: to12(r.arriveAt) })}</p>
                 </button>
                 {r.busNumber && (
                   <Button variant="secondary" onClick={() => push({ name: 'bus', routeId: r.routeId, tripId: r.tripId, stopId: r.fromStopId })}>
@@ -209,7 +209,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                   <ResultHead badge={t('badgeCommunity')} tone="community" />
                   <p className="text-2xl font-bold">{r.busNumber}</p>
                   <p className="text-base">{r.busName}</p>
-                  <p className="mt-2 text-3xl font-bold text-brand-700">{r.departure}</p>
+                  <p className="mt-2 text-3xl font-bold text-brand-700">{to12(r.departure)}</p>
                   {r.departed && <p className="font-semibold text-amber-800">{LEFT[lang as keyof typeof LEFT] ?? LEFT.en}</p>}
                   <p className="text-base text-slate-700">
                     {r.fromText} → {r.toText}
