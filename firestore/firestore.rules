@@ -121,7 +121,9 @@ service cloud.firestore {
     match /communityBuses/{id} {
       allow read: if signedIn();
       allow create: if notBlocked()
-        && request.resource.data.keys().hasOnly(['busNumber', 'busName', 'fromText', 'toText', 'departure', 'days', 'status', 'verified', 'addedBy', 'createdAt', 'photoUrl', 'photoStatus'])
+        && request.resource.data.keys().hasOnly(['busNumber', 'busName', 'fromText', 'toText', 'departure', 'days', 'status', 'verified', 'addedBy', 'createdAt', 'photoUrl', 'photoStatus', 'district'])
+        && (!('district' in request.resource.data)
+            || (request.resource.data.district is string && request.resource.data.district.size() <= 30))
         && request.resource.data.addedBy == request.auth.uid
         && request.resource.data.status == 'active'
         && request.resource.data.verified == false
