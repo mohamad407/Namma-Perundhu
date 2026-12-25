@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitch, Notice } from '../../components/ui';
+import AddBanner from '../../components/AddBanner';
 import BusRoad from '../../components/BusRoad';
 import { useAuth } from '../../app/auth';
 import { langOf } from '../../i18n';
@@ -58,7 +59,8 @@ export default function SignInScreen() {
             </button>
           </div>
         </section>
-        <div className="px-3 pt-3">
+        <div className="grid gap-3 px-3 pt-3">
+          <AddBanner />
           <BusRoad />
         </div>
         <div className="glass mx-auto my-8 max-w-4xl space-y-6 rounded-3xl px-5 py-8 text-slate-900">
