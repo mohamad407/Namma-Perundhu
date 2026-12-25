@@ -1,3 +1,4 @@
+import AddBanner from '../../components/AddBanner';
 import BusRoad from '../../components/BusRoad';
 import { useTranslation } from 'react-i18next';
 import { Button, Empty, Notice, Screen } from '../../components/ui';
@@ -23,6 +24,7 @@ export function HomeScreen() {
     <Screen title={t('appName')}>
       {!online && <Notice tone="warn">{t('offline')}</Notice>}
       {user?.displayName && <p className="text-2xl font-bold text-brand-900">{user.displayName}</p>}
+      <AddBanner onAdd={() => push({ name: 'add' })} />
       <BusRoad />
       <div className="rise grid gap-4 pb-20">
         <Button onClick={() => push({ name: 'check' })} className="py-5">
