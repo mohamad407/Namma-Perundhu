@@ -12,6 +12,7 @@ export type CommunityInput = {
   departure: string;
   days: Days;
   photoUrl?: string;
+  district?: string;
 };
 
 export type CommunityBus = CommunityInput & {
@@ -42,6 +43,7 @@ export function validateCommunityInput(input: CommunityInput): ValidationResult 
     departure: input.departure.trim(),
     days: input.days,
     photoUrl: input.photoUrl,
+    district: input.district,
   };
   if (!v.busNumber) return { ok: false, field: 'busNumber', reason: 'required' };
   if (!BUS_RE.test(v.busNumber)) return { ok: false, field: 'busNumber', reason: 'invalid' };
@@ -71,6 +73,7 @@ export async function addCommunityBus(uid: string, input: CommunityInput): Promi
     addedBy: uid,
     createdAt: serverTimestamp(),
   };
+  if (input.district) data.district = input.district;
   if (input.photoUrl) {
     data.photoUrl = input.photoUrl;
     data.photoStatus = 'pending';
@@ -90,6 +93,7 @@ function toCommunity(id: string, d: Record<string, unknown>): CommunityBus {
     days: d.days === 'weekdays' ? 'weekdays' : 'daily',
     photoUrl: typeof d.photoUrl === 'string' ? d.photoUrl : undefined,
     photoStatus: d.photoStatus as CommunityBus['photoStatus'],
+    district: typeof d.district === 'string' ? d.district : undefined,
     verified: d.verified === true,
     status: d.status === 'removed' ? 'removed' : 'active',
     addedBy: String(d.addedBy ?? ''),
