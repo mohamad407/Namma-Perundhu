@@ -61,9 +61,6 @@ export default function SignInScreen() {
         <div className="px-3 pt-3">
           <BusRoad />
         </div>
-        <div className="ticker" aria-hidden="true">
-          <div>{'காட்பாடி • Katpadi • பாகாயம் • Bagayam • '.repeat(8)}</div>
-        </div>
         <div className="glass mx-auto my-8 max-w-4xl space-y-6 rounded-3xl px-5 py-8 text-slate-900">
           {!configured && <Notice tone="warn">{t('notConfigured')}</Notice>}
           {failed && <Notice tone="warn">{t('error')}</Notice>}
