@@ -18,6 +18,8 @@ export default function MyBuses() {
   const [buses, setBuses] = useState<CommunityBus[] | null>(null);
   const [asking, setAsking] = useState('');
   const [failed, setFailed] = useState(false);
+  const [find, setFind] = useState('');
+  const [limit, setLimit] = useState(10);
 
   useEffect(() => {
     listActiveCommunityBuses()
@@ -38,13 +40,28 @@ export default function MyBuses() {
   };
 
   const shown = (buses ?? []).filter((b) => isAdmin || b.addedBy === user?.uid);
+  const q = find.trim().toLowerCase();
+  const matched = shown.filter((b) => `${b.busNumber} ${b.fromText} ${b.toText}`.toLowerCase().includes(q));
   return (
     <section className="grid gap-2">
       <h2 className="text-xl font-bold text-brand-900">{isAdmin ? words.all : words.mine}</h2>
       {failed && <p role="alert" className="text-red-700">{words.failed}</p>}
       {buses === null && !failed && <p>…</p>}
       {buses !== null && shown.length === 0 && <p>{words.none}</p>}
-      {shown.map((b) => (
+      {shown.length > 10 && (
+        <input
+          type="search"
+          value={find}
+          onChange={(e) => {
+            setFind(e.target.value);
+            setLimit(10);
+          }}
+          placeholder="🔎"
+          aria-label="Filter buses"
+          className="min-h-[48px] w-full rounded-xl border border-brand-300 px-4"
+        />
+      )}
+      {matched.slice(0, limit).map((b) => (
         <div key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-brand-200 bg-white p-3">
           <div className="min-w-0">
             <p className="font-bold">{b.busNumber} · {b.departure}</p>
@@ -55,6 +72,11 @@ export default function MyBuses() {
           </button>
         </div>
       ))}
+      {matched.length > limit && (
+        <button type="button" onClick={() => setLimit(limit + 10)} className="min-h-[48px] rounded-xl bg-brand-100 font-semibold text-brand-900">
+          + {Math.min(10, matched.length - limit)} ({limit}/{matched.length})
+        </button>
+      )}
     </section>
   );
 }
