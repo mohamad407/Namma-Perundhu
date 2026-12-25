@@ -49,6 +49,8 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
   const lang = langOf(i18n.language);
   const ui = UI[lang as keyof typeof UI] ?? UI.en;
   const [district, setDistrict] = useDistrict();
+  const [limit, setLimit] = useState(10);
+  const [only, setOnly] = useState('');
   const [recent, setRecent] = useState(loadRecent);
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
@@ -71,6 +73,8 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
   const search = (from = fromText, to = toText) => {
     if (community === null && !communityFailed) return;
     setError('');
+    setLimit(10);
+    setOnly('');
     const a = from.trim();
     const b = to.trim();
     if (!a || !b) return setError(t('fieldRequired'));
@@ -90,6 +94,9 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
     setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 50);
   };
 
+
+  const q = only.trim().toLowerCase();
+  const matched = (results ?? []).filter((r) => r.busNumber.toLowerCase().includes(q));
 
   return (
     <>
@@ -159,7 +166,20 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
             <p className="font-semibold text-slate-700">
               {ui.found}: {results.length}
             </p>
-            {results.map((r) =>
+            {results.length > 10 && (
+              <input
+                type="search"
+                value={only}
+                onChange={(e) => {
+                  setOnly(e.target.value);
+                  setLimit(10);
+                }}
+                placeholder={`🔎 ${t('busNumber')}`}
+                aria-label={t('busNumber')}
+                className="min-h-[48px] w-full rounded-xl border border-brand-300 px-4"
+              />
+            )}
+            {matched.slice(0, limit).map((r) =>
               r.kind === 'verified' ? (
                 <div key={r.key} className="grid gap-2">
                 <button
@@ -200,6 +220,11 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                   </Button>
                 </div>
               ),
+            )}
+            {matched.length > limit && (
+              <Button variant="secondary" onClick={() => setLimit(limit + 10)}>
+                + {Math.min(10, matched.length - limit)} ({limit}/{matched.length})
+              </Button>
             )}
           </div>
         ))}
