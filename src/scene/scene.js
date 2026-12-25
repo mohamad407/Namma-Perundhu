@@ -40,7 +40,7 @@ for(let y=1.08;y<1.7;y+=.12)B(.05,.045,1,chrome,4.04,y,0);
 for(const z of[-.45,.35]){B(.03,.03,.6,black,4.04,2.1,z).rotation.x=.25}
 for(const z of[-1.52,1.52]){B(.08,.05,.4,black,3.9,2.85,z*.9);B(.1,.55,.24,black,4.05,2.6,z);B(.02,.45,.19,chrome,3.99,2.6,z)}
 const label=(t,w,h,bg,fg,x,y,z,ry)=>{const m=new THREE.MeshBasicMaterial({map:canvas(w*256,h*256,g=>{g.fillStyle=bg;g.fillRect(0,0,w*256,h*256);g.fillStyle=fg;g.font=`bold ${h*170}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,w*128,h*135,w*240)})});add(new THREE.PlaneGeometry(w,h),m,x,y,z,bus).rotation.y=ry};
-label('1A  காட்பாடி – பாகாயம்',2,.34,'#111','#ffc533',4.07,3.37,0,Math.PI/2);
+label('நம்ம பேருந்து',2,.34,'#111','#ffc533',4.07,3.37,0,Math.PI/2);
 label('TN 23 N 0000',.8,.2,'#fff','#111',4.13,.82,0,Math.PI/2);
 label('நம்ம பேருந்து',2.6,.4,'#0d7042','#fff',1.1,1.35,-1.28,Math.PI);
 /* seats, riders, driver */
