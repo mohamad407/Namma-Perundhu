@@ -144,7 +144,7 @@ service cloud.firestore {
                 && request.resource.data.photoStatus == 'pending'));
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'status', 'photoStatus']);
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.addedBy == request.auth.uid);
     }
 
     // ---------- live sightings: passengers who chose to share, 15 minute lifetime ----------
