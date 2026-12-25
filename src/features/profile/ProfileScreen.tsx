@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import RulesScreen from '../rules/RulesScreen';
 import MyBuses from './MyBuses';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../app/auth';
@@ -8,6 +10,8 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const { user, isAdmin, signOut } = useAuth();
   const { back, push } = useNav();
+  const [rules, setRules] = useState(false);
+  if (rules) return <RulesScreen onDone={() => setRules(false)} />;
   return (
     <Screen title={user?.displayName ?? ''} onBack={back}>
       <div className="flex items-center gap-4">
@@ -19,6 +23,9 @@ export default function ProfileScreen() {
       </div>
       <MyBuses />
       <LanguageSwitch />
+      <Button variant="secondary" onClick={() => setRules(true)}>
+        📘 Rules / விதிமுறைகள்
+      </Button>
       <div className="rounded-2xl bg-brand-800 p-3 text-white">
         <TextSizeToggle />
       </div>
