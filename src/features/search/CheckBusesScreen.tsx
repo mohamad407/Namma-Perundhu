@@ -11,6 +11,9 @@ import { searchBuses, type SearchResult } from '../../lib/search';
 import { withTimeout } from '../../lib/timeout';
 import { langOf } from '../../i18n';
 
+import DistrictPicker from '../../components/DistrictPicker';
+import { useDistrict } from '../../lib/district';
+
 const LEFT = { en: 'Already left today', ta: 'இன்று புறப்பட்டுவிட்டது', hi: 'आज जा चुकी है' };
 
 const UI = {
@@ -45,6 +48,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
   const { push } = useNav();
   const lang = langOf(i18n.language);
   const ui = UI[lang as keyof typeof UI] ?? UI.en;
+  const [district, setDistrict] = useDistrict();
   const [recent, setRecent] = useState(loadRecent);
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
@@ -71,7 +75,10 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
     const b = to.trim();
     if (!a || !b) return setError(t('fieldRequired'));
     if (normalizeText(a) === normalizeText(b)) return setError(t('sameStops'));
-    setResults(searchBuses(ds, community ?? [], a, b, istNow()));
+    // Buses saved before districts existed, and the current timetable, belong to Vellore.
+    const local = (community ?? []).filter((c) => (c.district ?? 'Vellore') === district);
+    const found = searchBuses(ds, local, a, b, istNow());
+    setResults(district === 'Vellore' ? found : found.filter((r) => r.kind === 'community'));
     const next: [string, string][] = [[a, b], ...recent.filter(([x, y]) => x !== a || y !== b)].slice(0, 4) as [string, string][];
     setRecent(next);
     try {
@@ -95,6 +102,13 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
           search();
         }}
       >
+        <DistrictPicker
+          value={district}
+          onChange={(name) => {
+            setDistrict(name);
+            setResults(null);
+          }}
+        />
         <label className="font-semibold" htmlFor="from-input">{t('currentPlace')}</label>
         <input id="from-input" value={fromText} onChange={(e) => setFromText(e.target.value)} enterKeyHint="next" className="min-h-[52px] w-full rounded-xl border border-brand-300 bg-white px-4 text-lg focus:border-brand-700" />
         <button
