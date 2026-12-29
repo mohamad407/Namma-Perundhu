@@ -63,6 +63,11 @@ export default function PlaceText({ points }: { points: Sighting[] }) {
       <p className="text-2xl font-bold">{place === null ? '…' : place || words.unknown}</p>
       {dir !== null && <p className="text-lg">🧭 {words.going} {words.dirs[dir]}</p>}
       <p className="text-brand-100">{words.ago}: {minutes}</p>
+      <p className="font-semibold">
+        {points.length === 1
+          ? lang === 'ta' ? '⚠ ஒரு பயணி மட்டும் — உறுதிப்படுத்தப்படவில்லை' : '⚠ Only 1 rider sharing: not confirmed'
+          : `👥 ${points.length}`}
+      </p>
     </div>
   );
 }
