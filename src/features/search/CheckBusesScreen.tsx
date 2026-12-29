@@ -11,8 +11,20 @@ import { searchBuses, type SearchResult } from '../../lib/search';
 import { withTimeout } from '../../lib/timeout';
 import { langOf } from '../../i18n';
 
+import ResultActions from './ResultActions';
 import DistrictPicker from '../../components/DistrictPicker';
 import { useDistrict } from '../../lib/district';
+
+const shareText = (no: string, time: string, from: string, to: string) => `🚌 ${no} · ${to12(time)}\n${from} → ${to}`;
+const FAV = 'np-favourites';
+const loadFavs = (): [string, string][] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(FAV) ?? '[]');
+    return Array.isArray(v) ? (v as [string, string][]) : [];
+  } catch {
+    return [];
+  }
+};
 
 const LEFT = { en: 'Already left today', ta: 'இன்று புறப்பட்டுவிட்டது', hi: 'आज जा चुकी है' };
 
@@ -51,6 +63,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
   const [district, setDistrict] = useDistrict();
   const [limit, setLimit] = useState(10);
   const [only, setOnly] = useState('');
+  const [favs, setFavs] = useState(loadFavs);
   const [recent, setRecent] = useState(loadRecent);
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
@@ -95,6 +108,18 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
   };
 
 
+  const isFav = favs.some(([a, b]) => a === fromText.trim() && b === toText.trim());
+  const toggleFav = () => {
+    const a = fromText.trim();
+    const b = toText.trim();
+    const next: [string, string][] = isFav ? favs.filter(([x, y]) => x !== a || y !== b) : [[a, b], ...favs].slice(0, 6) as [string, string][];
+    setFavs(next);
+    try {
+      localStorage.setItem(FAV, JSON.stringify(next));
+    } catch {
+      /* private mode: kept while the page is open */
+    }
+  };
   const q = only.trim().toLowerCase();
   const matched = (results ?? []).filter((r) => r.busNumber.toLowerCase().includes(q));
 
@@ -138,6 +163,29 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
         </button>
       </form>
 
+      {fromText.trim() && toText.trim() && (
+        <button type="button" aria-pressed={isFav} onClick={toggleFav} className="min-h-[48px] rounded-xl border border-brand-300 bg-white font-semibold text-brand-800">
+          {isFav ? '★' : '☆'} {lang === 'ta' ? 'விருப்ப வழித்தடம்' : 'Favourite route'}
+        </button>
+      )}
+      {favs.length > 0 && results === null && (
+        <div className="grid gap-2">
+          {favs.map(([a, b]) => (
+            <button
+              key={`${a}|${b}`}
+              type="button"
+              onClick={() => {
+                setFromText(a);
+                setToText(b);
+                search(a, b);
+              }}
+              className="min-h-[52px] rounded-xl bg-brand-700 px-4 text-left font-semibold text-white"
+            >
+              ★ {a} → {b}
+            </button>
+          ))}
+        </div>
+      )}
       {recent.length > 0 && results === null && (
         <div className="grid gap-2">
           <p className="font-semibold text-slate-700">{ui.recent}</p>
@@ -203,6 +251,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                     🕒 {TIMES[lang as keyof typeof TIMES] ?? TIMES.en}
                   </Button>
                 )}
+                  <ResultActions message={shareText(r.busNumber, r.departure, fromText, toText)} />
                 </div>
               ) : (
                 <div key={r.key} className="rounded-2xl border-2 border-dashed border-slate-500 bg-white p-4">
@@ -218,6 +267,7 @@ function CheckBusesForm({ ds }: { ds: Dataset }) {
                   <Button variant="secondary" className="mt-3" onClick={() => push({ name: 'live', bus: r.busNumber })}>
                     📍 {t('liveBus')}
                   </Button>
+                  <ResultActions busId={r.key.slice(2)} message={shareText(r.busNumber, r.departure, r.fromText, r.toText)} />
                 </div>
               ),
             )}
