@@ -130,6 +130,13 @@ service cloud.firestore {
 
     // ---------- community buses: any signed-in, unblocked user may add; only admins verify or remove ----------
     match /communityBuses/{id} {
+      // One right/wrong vote per rider, stored under the rider's own id.
+      match /votes/{voter} {
+        allow read: if signedIn();
+        allow create, update: if notBlocked() && voter == request.auth.uid
+          && request.resource.data.keys().hasOnly(['ok'])
+          && request.resource.data.ok is bool;
+      }
       allow read: if signedIn();
       allow create: if notBlocked()
         && (isAdmin() || (waited('lastBusAt', 2) && claimed('lastBusAt', 'lastBusId', id)))
