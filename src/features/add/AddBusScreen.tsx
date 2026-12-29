@@ -183,6 +183,9 @@ export default function AddBusScreen() {
       {status === 'error' && (
         <Notice tone="warn">
           {t('error')} <span className="block break-all text-sm">({detail})</span>
+          {detail === 'permission-denied' && (
+            <span className="block">{i18n.language.startsWith('ta') ? 'ஒரு பேருந்து சேர்த்த பிறகு 2 நிமிடங்கள் காத்திருக்கவும்.' : 'If you just added a bus, wait 2 minutes and try again.'}</span>
+          )}
         </Notice>
       )}
     </Screen>
