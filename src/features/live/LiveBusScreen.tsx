@@ -206,9 +206,9 @@ function LiveMap({ points }: { points: Sighting[] }) {
         if (cancelled || !hostRef.current) return;
         LRef.current = L;
         const map = L.map(hostRef.current).setView(districtCentre(), 14);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19,
-          attribution: '© OpenStreetMap contributors © CARTO',
+          attribution: '© OpenStreetMap contributors',
         }).addTo(map);
         mapRef.current = map;
         // No gliding while zooming, or markers would trail behind the map.
