@@ -7,9 +7,9 @@ import { useAuth } from '../../app/auth';
 import { langOf } from '../../i18n';
 
 const COPY = {
-  ta: { head: 'உங்கள் பேருந்து எப்போது வரும்?', about: 'நம்ம பேருந்து வேலூர் பேருந்து நேரங்களைக் காட்டும். முன்னோட்ட வழித்தடம்: காட்பாடி – பாகாயம்.', google: 'Google மூலம் தொடரவும்', what: 'நீங்கள் செய்யக்கூடியவை' },
-  en: { head: 'When is your bus coming?', about: 'Namma Perundhu shows bus timings in Vellore. The pilot route runs from Katpadi to Bagayam.', google: 'Continue with Google', what: 'What you can do' },
-  hi: { head: 'आपकी बस कब आएगी?', about: 'नम्मा पेरुंदु वेल्लोर की बसों का समय बताता है। पहला मार्ग: काटपाडी से बागायम।', google: 'Google से जारी रखें', what: 'आप क्या कर सकते हैं' },
+  ta: { head: 'உங்கள் பேருந்து எப்போது வரும்?', about: 'பயணிகள் பகிரும் பேருந்து நேரங்களை நம்ம பேருந்து காட்டும். உங்கள் மாவட்டத்தைத் தேர்ந்தெடுங்கள்.', google: 'Google மூலம் தொடரவும்', what: 'நீங்கள் செய்யக்கூடியவை' },
+  en: { head: 'When is your bus coming?', about: 'Namma Perundhu shows bus timings shared by riders. Choose your district and search.', google: 'Continue with Google', what: 'What you can do' },
+  hi: { head: 'आपकी बस कब आएगी?', about: 'नम्मा पेरुंदु यात्रियों द्वारा साझा किए गए बस समय दिखाता है। अपना ज़िला चुनें।', google: 'Google से जारी रखें', what: 'आप क्या कर सकते हैं' },
 };
 
 /** Public main page: about the app, with Google sign-in at the top. */
