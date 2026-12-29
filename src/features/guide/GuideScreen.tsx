@@ -16,9 +16,9 @@ import { LANG_NAME, LANG_TAG, langOf } from '../../i18n';
 type Msg = { id: number; from: 'bot' | 'me'; text: string };
 
 const SAY = {
-  en: { hello: 'Vanakkam! Ask me like “Katpadi to Bagayam”, or just type a place.', empty: 'No buses have been added for this district yet. Know one? Please add it.', none: 'No buses found from', found: 'Buses I found:', rider: 'rider added', left: 'left today', unsure: 'I could not find that. Try a place name, such as “Katpadi to Bagayam”.', thinking: 'Checking…' },
-  ta: { hello: 'வணக்கம்! “Katpadi to Bagayam” என்று கேளுங்கள், அல்லது ஓர் இடத்தின் பெயரைத் தட்டச்சு செய்யுங்கள்.', empty: 'இந்த மாவட்டத்தில் இன்னும் பேருந்துகள் சேர்க்கப்படவில்லை. உங்களுக்குத் தெரிந்தால் சேருங்கள்.', none: 'பேருந்துகள் கிடைக்கவில்லை:', found: 'கிடைத்த பேருந்துகள்:', rider: 'பயணி சேர்த்தது', left: 'இன்று சென்றுவிட்டது', unsure: 'கண்டுபிடிக்க முடியவில்லை. இடத்தின் பெயரைத் தட்டச்சு செய்யுங்கள்.', thinking: 'பார்க்கிறேன்…' },
-  hi: { hello: 'नमस्ते! “Katpadi to Bagayam” पूछें, या किसी जगह का नाम लिखें।', empty: 'इस ज़िले में अभी कोई बस नहीं जोड़ी गई है।', none: 'कोई बस नहीं मिली:', found: 'मिली बसें:', rider: 'यात्री द्वारा', left: 'जा चुकी', unsure: 'नहीं मिला। जगह का नाम लिखें।', thinking: 'देख रहा हूँ…' },
+  en: { hello: 'Vanakkam! Ask me like “Bus stand to Railway station”, or just type a place.', empty: 'No buses have been added for this district yet. Know one? Please add it.', none: 'No buses found from', found: 'Buses I found:', rider: 'rider added', left: 'left today', unsure: 'I could not find that. Try a place name, such as “Bus stand to Railway station”.', thinking: 'Checking…' },
+  ta: { hello: 'வணக்கம்! “Bus stand to Railway station” என்று கேளுங்கள், அல்லது ஓர் இடத்தின் பெயரைத் தட்டச்சு செய்யுங்கள்.', empty: 'இந்த மாவட்டத்தில் இன்னும் பேருந்துகள் சேர்க்கப்படவில்லை. உங்களுக்குத் தெரிந்தால் சேருங்கள்.', none: 'பேருந்துகள் கிடைக்கவில்லை:', found: 'கிடைத்த பேருந்துகள்:', rider: 'பயணி சேர்த்தது', left: 'இன்று சென்றுவிட்டது', unsure: 'கண்டுபிடிக்க முடியவில்லை. இடத்தின் பெயரைத் தட்டச்சு செய்யுங்கள்.', thinking: 'பார்க்கிறேன்…' },
+  hi: { hello: 'नमस्ते! “Bus stand to Railway station” पूछें, या किसी जगह का नाम लिखें।', empty: 'इस ज़िले में अभी कोई बस नहीं जोड़ी गई है।', none: 'कोई बस नहीं मिली:', found: 'मिली बसें:', rider: 'यात्री द्वारा', left: 'जा चुकी', unsure: 'नहीं मिला। जगह का नाम लिखें।', thinking: 'देख रहा हूँ…' },
 };
 
 /** Vazhikaatti: one question at a time, uses only app data, falls back to buttons. */
