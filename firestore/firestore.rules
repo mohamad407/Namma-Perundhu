@@ -19,6 +19,15 @@ service cloud.firestore {
       return !('lastReportAt' in me()) || request.time > me().lastReportAt + duration.value(10, 'm');
     }
 
+    // Spam limits: one new item per waiting time, claimed on the user's own record in the same write.
+    function waited(field, mins) {
+      return !(field in me()) || request.time > me()[field] + duration.value(mins, 'm');
+    }
+    function claimed(atField, idField, id) {
+      let u = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return u[atField] == request.time && u[idField] == id;
+    }
+
     function sightingOwner(id) {
       return get(/databases/$(database)/documents/liveSightings/$(id)/private/owner).data.uid;
     }
@@ -57,9 +66,11 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       // Users may update only lang and lastReportAt (set to server time). They can never unblock themselves.
       allow update: if (signedIn() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lang', 'lastReportAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lang', 'lastReportAt', 'lastBusAt', 'lastBusId', 'lastShareAt', 'lastShareId'])
           && request.resource.data.blocked == resource.data.blocked
-          && (!('lastReportAt' in request.resource.data) || request.resource.data.lastReportAt == request.time))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastReportAt']) || request.resource.data.lastReportAt == request.time)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastBusAt']) || request.resource.data.lastBusAt == request.time)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastShareAt']) || request.resource.data.lastShareAt == request.time))
         || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked']));
       allow delete: if false;
     }
@@ -121,6 +132,7 @@ service cloud.firestore {
     match /communityBuses/{id} {
       allow read: if signedIn();
       allow create: if notBlocked()
+        && (isAdmin() || (waited('lastBusAt', 2) && claimed('lastBusAt', 'lastBusId', id)))
         && request.resource.data.keys().hasOnly(['busNumber', 'busName', 'fromText', 'toText', 'departure', 'days', 'status', 'verified', 'addedBy', 'createdAt', 'photoUrl', 'photoStatus', 'district'])
         && (!('district' in request.resource.data)
             || (request.resource.data.district is string && request.resource.data.district.size() <= 30))
@@ -155,6 +167,7 @@ service cloud.firestore {
     match /liveSightings/{id} {
       allow read: if signedIn();
       allow create: if notBlocked()
+        && (isAdmin() || (waited('lastShareAt', 1) && claimed('lastShareAt', 'lastShareId', id)))
         && request.resource.data.keys().hasOnly(['busNumber', 'lat', 'lng', 'accuracy', 'reportedAt', 'expiresAt'])
         && request.resource.data.busNumber is string
         && request.resource.data.busNumber.matches('^[A-Z0-9-]{1,12}$')
