@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type * as LeafletNs from 'leaflet';
 import { districtCentre } from '../../lib/district';
+import { snapToRoad } from '../../lib/snap';
 import PlaceText from './PlaceText';
 import { Button, Notice, Screen } from '../../components/ui';
 import { useAuth } from '../../app/auth';
@@ -190,6 +191,8 @@ function LiveMap({ points }: { points: Sighting[] }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletNs.Map | null>(null);
   const layerRef = useRef<LeafletNs.LayerGroup | null>(null);
+  const markers = useRef(new Map<string, LeafletNs.Marker>());
+  const centred = useRef(false);
   const LRef = useRef<typeof LeafletNs | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -203,11 +206,15 @@ function LiveMap({ points }: { points: Sighting[] }) {
         if (cancelled || !hostRef.current) return;
         LRef.current = L;
         const map = L.map(hostRef.current).setView(districtCentre(), 14);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
           maxZoom: 19,
-          attribution: '© OpenStreetMap contributors',
+          attribution: '© OpenStreetMap contributors © CARTO',
         }).addTo(map);
         mapRef.current = map;
+        // No gliding while zooming, or markers would trail behind the map.
+        map.on('zoomstart', () => hostRef.current?.classList.remove('glide'));
+        map.on('zoomend', () => setTimeout(() => hostRef.current?.classList.add('glide'), 50));
+        hostRef.current.classList.add('glide');
         layerRef.current = L.layerGroup().addTo(map);
         setReady(true);
       } catch {
@@ -219,6 +226,8 @@ function LiveMap({ points }: { points: Sighting[] }) {
       mapRef.current?.remove();
       mapRef.current = null;
       layerRef.current = null;
+      markers.current.clear();
+      centred.current = false;
     };
   }, []);
 
@@ -226,16 +235,39 @@ function LiveMap({ points }: { points: Sighting[] }) {
     const L = LRef.current;
     const layer = layerRef.current;
     if (!ready || !L || !layer) return;
-    layer.clearLayers();
-    for (const p of points) {
-      // Text nodes, not HTML: the bus number and place names come from users.
-      const label = document.createElement('span');
-      label.textContent = t('liveSeen', { mins: Math.round((Date.now() - p.reportedAt.getTime()) / 60000) });
-      L.circleMarker([p.lat, p.lng], { radius: 10, color: '#0f3b25', fillColor: '#2f8c55', fillOpacity: 0.85 })
-        .bindPopup(label)
-        .addTo(layer);
-    }
-    if (points[0] && mapRef.current) mapRef.current.setView([points[0].lat, points[0].lng], 16);
+    let alive = true;
+    const seen = new Set(points.map((p) => p.id));
+    markers.current.forEach((m, id) => {
+      if (!seen.has(id)) {
+        layer.removeLayer(m);
+        markers.current.delete(id);
+      }
+    });
+    void Promise.all(points.map(async (p) => ({ p, at: await snapToRoad(p.lat, p.lng) }))).then((list) => {
+      if (!alive) return;
+      for (const { p, at } of list) {
+        // Text nodes, not HTML: nothing typed by users is ever parsed.
+        const label = document.createElement('span');
+        label.textContent = t('liveSeen', { mins: Math.round((Date.now() - p.reportedAt.getTime()) / 60000) });
+        let m = markers.current.get(p.id);
+        if (m) m.setLatLng(at);
+        else {
+          m = L.marker(at, { icon: L.divIcon({ className: 'bus-pin', html: '🚌', iconSize: [40, 40] }) }).addTo(layer);
+          m.bindPopup(label);
+          markers.current.set(p.id, m);
+        }
+        m.setPopupContent(label);
+      }
+      const map = mapRef.current;
+      const first = list[0];
+      if (!map || !first) return;
+      if (!centred.current) map.setView(first.at, 16);
+      else if (!map.getBounds().contains(first.at)) map.panTo(first.at);
+      centred.current = true;
+    });
+    return () => {
+      alive = false;
+    };
   }, [points, ready, t]);
 
   if (failed) return <Notice tone="warn">{t('error')}</Notice>;
