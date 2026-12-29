@@ -7,7 +7,7 @@ import { useAuth } from '../../app/auth';
 import { useNav } from '../../app/nav';
 import { langOf } from '../../i18n';
 import { withTimeout } from '../../lib/timeout';
-import { addCommunityBus, validateCommunityInput, type CommunityInput, type Days } from '../../lib/community';
+import { addCommunityBus, listActiveCommunityBuses, validateCommunityInput, type CommunityInput, type Days } from '../../lib/community';
 import { PHOTO_UPLOAD_ENABLED, PhotoTooLargeError, compressImage, uploadSignedImage } from '../../lib/photos';
 
 import DistrictPicker from '../../components/DistrictPicker';
@@ -30,7 +30,7 @@ export default function AddBusScreen() {
   const [form, setForm] = useState<CommunityInput>(EMPTY);
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<Errors>({});
-  const [status, setStatus] = useState<'idle' | 'saving' | 'queued' | 'done' | 'error' | 'large'>('idle');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'queued' | 'dup' | 'done' | 'error' | 'large'>('idle');
 
   const [district, setDistrict] = useDistrict();
 
@@ -69,6 +69,14 @@ export default function AddBusScreen() {
       if (photo && PHOTO_UPLOAD_ENABLED) {
         const blob = await compressImage(photo);
         photoUrl = (await withTimeout(uploadSignedImage(blob), 90_000)).secure_url;
+      }
+      // The same bus, route and time already listed: do not create a second copy.
+      const same = (x: string, y: string) => x.trim().toLowerCase() === y.trim().toLowerCase();
+      const existing = await withTimeout(listActiveCommunityBuses(), 8_000).catch(() => []);
+      const b = v.value;
+      if (existing.some((e) => same(e.busNumber, b.busNumber) && same(e.fromText, b.fromText) && same(e.toText, b.toText) && e.departure === b.departure && (e.district ?? 'Vellore') === district)) {
+        setStatus('dup');
+        return;
       }
       const write = addCommunityBus(user.uid, { ...v.value, photoUrl, district });
       // Firestore confirms only when the server answers; do not keep the button stuck until then.
@@ -169,6 +177,7 @@ export default function AddBusScreen() {
         {status === 'saving' || status === 'queued' ? <BusLoader label={wait.sending} /> : t('submitBus')}
       </Button>
       {status === 'queued' && <Notice tone="warn">{wait.queued}</Notice>}
+      {status === 'dup' && <Notice tone="warn">{i18n.language.startsWith('ta') ? 'இந்தப் பேருந்து நேரம் ஏற்கெனவே சேர்க்கப்பட்டுள்ளது.' : 'This bus and time are already listed.'}</Notice>}
       {status === 'done' && <Notice>{t('busAdded')}</Notice>}
       {status === 'large' && <Notice tone="warn">{t('photoTooLarge')}</Notice>}
       {status === 'error' && (
