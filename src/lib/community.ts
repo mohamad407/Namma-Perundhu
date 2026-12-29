@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, limit, query, serverTimestamp, updateDoc, where, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, limit, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import { normalizeText } from './guide';
 
@@ -78,7 +78,11 @@ export async function addCommunityBus(uid: string, input: CommunityInput): Promi
     data.photoUrl = input.photoUrl;
     data.photoStatus = 'pending';
   }
-  await setDoc(ref, data);
+  // The user record is stamped in the same write, so the database rules can limit spam.
+  const batch = writeBatch(db);
+  batch.set(ref, data);
+  batch.update(doc(db, 'users', uid), { lastBusAt: serverTimestamp(), lastBusId: ref.id });
+  await batch.commit();
   return ref.id;
 }
 
