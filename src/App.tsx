@@ -46,8 +46,8 @@ function Shell() {
   const { t } = useTranslation();
   const [agreed, setAgreed] = useState(rulesAccepted);
   if (!ready) return <BusLoader label={t('loading')} />;
-  if (!user) return <SignInScreen />;
   if (!agreed) return <RulesScreen onDone={() => setAgreed(true)} />;
+  if (!user) return <SignInScreen />;
   return <SignedInShell />;
 }
 
