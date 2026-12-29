@@ -37,6 +37,7 @@ export async function startSighting(uid: string, busNumber: string, fix: Fix): P
     expiresAt: expiry(),
   });
   batch.set(doc(db, 'liveSightings', ref.id, 'private', 'owner'), { uid });
+  batch.update(doc(db, 'users', uid), { lastShareAt: serverTimestamp(), lastShareId: ref.id });
   await batch.commit();
   return ref.id;
 }
@@ -74,4 +75,3 @@ export async function listSightings(busNumber: string): Promise<Sighting[]> {
   });
   return out;
 }
-
