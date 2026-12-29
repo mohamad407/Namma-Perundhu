@@ -58,3 +58,23 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .glass { box-shadow: 0 1px 4px #0002; }
   .rise { animation: none; }
 }
+
+/* Live map bus pin */
+.bus-pin { display: grid; place-items: center; font-size: 22px; background: #fff; border: 3px solid #175c36; border-radius: 50%; box-shadow: 0 3px 10px #0005; }
+.glide .leaflet-marker-icon { transition: transform 1.2s linear; }
+
+/* Phone motion: only opacity and transform, so it stays smooth. */
+@media (max-width: 800px), (pointer: coarse) {
+  header + main > * { animation: slide-up .35s cubic-bezier(.2,.8,.2,1) backwards; }
+  header + main > :nth-child(2) { animation-delay: .05s; }
+  header + main > :nth-child(3) { animation-delay: .1s; }
+  header + main > :nth-child(n+4) { animation-delay: .15s; }
+  .rise > * { animation: slide-up .35s backwards; }
+  .rise > :nth-child(2) { animation-delay: .07s; }
+  .rise > :nth-child(3) { animation-delay: .14s; }
+  .bottom-nav [aria-current] svg { animation: pop .35s ease-out; }
+  button:active:not(:disabled) { transform: scale(.96); }
+}
+@keyframes slide-up { from { opacity: 0; transform: translateY(16px); } }
+@keyframes pop { 50% { transform: translateY(-4px) scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { header + main > *, .rise > *, .bottom-nav svg { animation: none !important; } .glide .leaflet-marker-icon { transition: none; } }
